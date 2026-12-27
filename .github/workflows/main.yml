@@ -1,0 +1,39 @@
+name: Build CurseForge Stats IPA (iOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build Unsigned iOS App & Package IPA
+        run: |
+          if [ -d "curseforge-stats-ios" ]; then cd curseforge-stats-ios; fi
+          xcodegen generate
+          xcodebuild -project CurseForgeStats.xcodeproj \
+            -scheme CurseForgeStats \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/CurseForgeStats.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/CurseForge-Stats-iOS.ipa" Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CurseForge-Stats-iOS-IPA
+          path: CurseForge-Stats-iOS.ipa
