@@ -1,0 +1,26 @@
+workflows:
+  ios-ipa:
+    name: Build CurseForge Stats IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    scripts:
+      - name: Install XcodeGen & Build Unsigned IPA
+        script: |
+          set -e
+          brew install xcodegen
+          if [ -d "curseforge-stats-ios" ]; then cd curseforge-stats-ios; fi
+          xcodegen generate
+          xcodebuild -project CurseForgeStats.xcodeproj \
+            -scheme CurseForgeStats \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/CurseForgeStats.app Payload/
+          zip -qr "$CM_BUILD_DIR/CurseForge-Stats-iOS.ipa" Payload
+    artifacts:
+      - CurseForge-Stats-iOS.ipa
