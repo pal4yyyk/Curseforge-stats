@@ -7,8 +7,17 @@ workflows:
       - name: Install XcodeGen & Build Unsigned IPA
         script: |
           set -e
+          export HOMEBREW_NO_AUTO_UPDATE=1
           brew install xcodegen
-          if [ -d "curseforge-stats-ios" ]; then cd curseforge-stats-ios; fi
+          if ! find . -name "project.yml" -print -quit | grep -q .; then
+            for z in *.zip; do [ -f "$z" ] && unzip -qo "$z"; done
+          fi
+          SPEC_FILE=$(find . -name "project.yml" -print -quit)
+          if [ -z "$SPEC_FILE" ]; then
+            echo "Files in repo:" && find . -maxdepth 3
+            exit 1
+          fi
+          cd "$(dirname "$SPEC_FILE")"
           xcodegen generate
           xcodebuild -project CurseForgeStats.xcodeproj \
             -scheme CurseForgeStats \
